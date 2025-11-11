@@ -10,7 +10,7 @@ try:
 except Exception:
     fitz = None
 try:
-    from openai import OpenAI
+    from openai import OpenAI  # optional; we primarily use REST below to avoid proxy issues
     openai_available = True
 except Exception:
     openai_available = False
@@ -29,9 +29,6 @@ AI_PROVIDER = os.getenv("AI_PROVIDER", "gemini").lower()  # Default to gemini
 
 # Initialize AI providers
 if AI_PROVIDER == "openai":
-    if not openai_available:
-        raise RuntimeError("OpenAI package not installed. Install with: pip install openai")
-    openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
     if not os.getenv("OPENAI_API_KEY"):
         raise RuntimeError("OPENAI_API_KEY not found in environment variables")
     print("🤖 Using OpenAI API")
@@ -228,7 +225,8 @@ OCR Transcript Text:
 Now extract the courses in the exact format specified above:"""
             
             if AI_PROVIDER == "openai":
-                # Use OpenAI with enhanced system prompt
+                # Use OpenAI with enhanced system prompt (REST to avoid SDK proxy issues on some hosts)
+                import requests
                 system_prompt = """You are an expert at analyzing academic transcripts and extracting course information. 
 Your task is to:
 1. Extract course codes (format: 2-4 uppercase letters followed by 3 digits, e.g., AII430, SWE492)
@@ -239,17 +237,24 @@ Your task is to:
    COURSE_CODES: CODE1, CODE2, CODE3, ...
    COURSE_NAMES: NAME1, NAME2, NAME3, ...
 Be precise and only extract courses that are clearly visible in the transcript."""
-                
-                response = openai_client.chat.completions.create(
-                    model="gpt-4o",  # or "gpt-4-turbo" or "gpt-3.5-turbo"
-                    messages=[
+                api_key = os.getenv("OPENAI_API_KEY")
+                headers = {
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                }
+                payload = {
+                    "model": "gpt-4o-mini",
+                    "messages": [
                         {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": prompt}
+                        {"role": "user", "content": prompt},
                     ],
-                    temperature=0.2,  # Lower temperature for more consistent, accurate results
-                    max_tokens=2000  # Ensure enough tokens for response
-                )
-                ai_review = response.choices[0].message.content.strip()
+                    "temperature": 0.2,
+                    "max_tokens": 2000,
+                }
+                resp = requests.post("https://api.openai.com/v1/chat/completions", headers=headers, json=payload, timeout=60)
+                resp.raise_for_status()
+                resp_json = resp.json()
+                ai_review = resp_json["choices"][0]["message"]["content"].strip()
                 print(f"\n🤖 {ai_provider_name} cleaned summary:\n", ai_review)
             else:
                 # Use Gemini (default)
