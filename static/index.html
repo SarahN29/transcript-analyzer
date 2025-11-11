@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>University Transcript Course Analyzer</title>
+  <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 text-gray-900">
+  <div class="max-w-5xl mx-auto py-12">
+    <div class="bg-purple-800 text-white p-8 rounded-2xl shadow-md text-center">
+      <h1 id="titleHeader" onclick="window.location.reload()" class="text-3xl font-bold cursor-pointer hover:underline transition-all">University Transcript Course Analyzer</h1>
+      <p class="text-sm mt-2">Advanced AI-powered transcript analysis and course progress system</p>
+    </div>
+
+    <div class="bg-white p-8 rounded-2xl shadow-md mt-8 text-center">
+      <h2 class="text-xl font-semibold mb-4">Upload Student Transcript (PNG, JPG, PDF)</h2>
+      <input type="file" id="fileInput" accept=".pdf,image/*" class="hidden" />
+      <label for="fileInput" class="bg-purple-800 text-white px-6 py-3 rounded-md cursor-pointer hover:bg-purple-700">
+        Choose Your File 
+      </label>
+      <p class="text-sm text-gray-500 mt-2">Supported format: PNG, JPG, PDF (scanned transcript)</p>
+    </div>
+
+     <div id="result" class="bg-white p-8 rounded-2xl shadow-md mt-8 text-center hidden">
+      <h2 class="text-xl font-semibold mb-4">Analysis Result</h2>
+      <div id="resultContent" class="text-left"></div>
+    </div>
+  </div>
+
+  <script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const fileInput = document.getElementById("fileInput");
+    const resultContainer = document.getElementById("resultContent");
+    const resultDiv = document.getElementById("result");
+
+    fileInput.addEventListener("change", async function () {
+      const file = fileInput.files[0];
+      if (!file) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+      resultDiv.classList.remove("hidden");
+      resultContainer.innerHTML = "<p class='text-gray-500'>⏳ Analyzing transcript, Please Wait...</p>";
+
+      try {
+        const response = await fetch("/analyze", { method: "POST", body: formData });
+        const data = await response.json();
+
+        if (data.error) throw new Error(data.error);
+        renderAnalysis(data);
+      } catch (err) {
+        resultContainer.innerHTML = `<p class="text-red-600">Error analyzing transcript: ${err.message}</p>`;
+      }
+    });
+
+  function renderAnalysis(data) {
+    const completed = data.completed_courses || [];
+    const remaining = data.remaining_courses || [];
+
+    resultContainer.innerHTML = `
+      <div class="bg-white p-6 rounded-xl shadow-md mt-8">
+        <h2 class="text-xl font-bold mb-4 text-purple-800">Analysis Summary</h2>
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 cursor-pointer">
+          <div id="totalBox" class="bg-purple-700 text-white p-4 rounded-lg text-center hover:bg-purple-600">
+            <h3 id="totalCount" class="text-3xl font-bold">${data.total_courses}</h3><p>Total Courses</p>
+          </div>
+          <div id="completedBox" class="bg-purple-700 text-white p-4 rounded-lg text-center hover:bg-purple-600">
+            <h3 id="completedCount" class="text-3xl font-bold">${data.unique_completed_count ?? completed.length}</h3><p>Completed Courses</p>
+          </div>
+          <div id="remainingBox" class="bg-purple-700 text-white p-4 rounded-lg text-center hover:bg-purple-600">
+            <h3 id="remainingCount" class="text-3xl font-bold">${data.remaining_count ?? remaining.length}</h3><p>Remaining Courses</p>
+          </div>
+          <div class="bg-purple-700 text-white p-4 rounded-lg text-center">
+            <h3 id="completionPercent" class="text-3xl font-bold">${data.completion_percentage ?? Math.round(((data.unique_completed_count ?? completed.length) / data.total_courses) * 100)}%</h3><p>Completion</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="detailsSection" class="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8 hidden">
+        <div id="remainingSection">
+          <h2 class="text-2xl font-bold text-purple-800 mb-4">Remaining Courses (${data.remaining_count ?? remaining.length})</h2>
+          <div id="remainingCourses" class="space-y-4">
+            ${remaining.map(c => renderCourseCard(c, false)).join("")}
+          </div>
+        </div>
+
+        <div id="completedSection">
+          <h2 class="text-2xl font-bold text-purple-800 mb-4">Completed Courses (${data.unique_completed_count ?? completed.length})</h2>
+          <div id="completedCourses" class="space-y-4">
+            ${completed.map(c => renderCourseCard(c, true)).join("")}
+          </div>
+        </div>
+      </div>
+    `;
+
+    // Store the original data for accurate recalculation
+    window.analysisData = data;
+
+    document.getElementById("remainingBox").addEventListener("click", () => toggleSection("remainingSection"));
+    document.getElementById("completedBox").addEventListener("click", () => toggleSection("completedSection"));
+    document.getElementById("totalBox").addEventListener("click", () => showBothSections());
+  }
+
+  function renderCourseCard(course, completed) {
+  const confidence = course.geminiConfidence || "";
+  const matchedBy = course.matchedBy || "";
+  const manual = course.manuallyApproved ? "true" : "";
+
+  let badgeHTML = "";
+  if (completed) {
+    if (confidence === "high") {
+      const matchType = matchedBy === "name" ? "Exact name match" : "Code match";
+      badgeHTML = `
+        <div class="mt-1">
+          <span class="inline-block bg-green-500 text-white text-xs font-semibold px-3 py-0.5 rounded-full shadow-sm">
+            High Confidence (100%)
+          </span>
+          <p class="text-xs text-gray-600 mt-1">
+            ${matchType} - Verified with high accuracy
+          </p>
+        </div>`;
+    } else if (confidence === "medium") {
+      badgeHTML = `
+        <div class="mt-1">
+          <span class="inline-block bg-yellow-500 text-white text-xs font-semibold px-3 py-0.5 rounded-full shadow-sm">
+            Medium Confidence (70-75%)
+          </span>
+          <p class="text-xs text-gray-600 mt-1">
+            Fuzzy match - May require manual verification
+          </p>
+        </div>`;
+    } else if (confidence === "low") {
+      badgeHTML = `
+        <div class="mt-1">
+          <span class="inline-block bg-orange-500 text-white text-xs font-semibold px-3 py-0.5 rounded-full shadow-sm">
+            Low Confidence
+          </span>
+          <p class="text-xs text-gray-600 mt-1">
+            Fallback match - Manual review recommended
+          </p>
+        </div>`;
+    } else if (manual === "true") {
+      badgeHTML = `
+        <div class="mt-1">
+          <span class="inline-block bg-yellow-400 text-white text-xs font-semibold px-3 py-0.5 rounded-full shadow-sm">
+            Manual Approval
+          </span>
+          <p class="text-xs text-gray-600 mt-1">
+            Approved manually after verification of equivalence.
+          </p>
+        </div>`;
+    }
+  }
+
+  return `
+    <div class="border rounded-lg p-4 bg-white shadow-sm" data-confidence="${confidence}" data-matched-by="${matchedBy}" data-manual="${manual}">
+      <div class="flex justify-between items-start mb-1">
+        <div class="flex-1">
+          <h3 class="font-semibold text-gray-800">${course.name}</h3>
+          <p class="text-sm text-gray-500">${course.code}</p>
+        </div>
+        ${course.credits !== undefined ? `<span class="text-sm font-semibold text-purple-700 bg-purple-100 px-2 py-1 rounded">${course.credits} Cr</span>` : ''}
+      </div>
+      ${badgeHTML}
+      <div class="mt-2 flex gap-2">
+        <button class="editBtn bg-blue-500 text-white px-2 py-0.5 rounded text-sm">Edit</button>
+        ${
+          completed
+            ? `<button class="removeBtn bg-red-500 text-white px-2 py-0.5 rounded text-sm" data-code="${course.code}">Remove</button>`
+            : `<button class="approveBtn bg-green-500 text-white px-2 py-0.5 rounded text-sm" data-code="${course.code}">Approve</button>`
+        }
+      </div>
+    </div>
+  `;
+}
+
+  function toggleSection(sectionId) {
+    const details = document.getElementById("detailsSection");
+    const allSections = details.querySelectorAll("div[id$='Section']");
+    details.classList.remove("hidden");
+    allSections.forEach(s => s.classList.add("hidden"));
+    document.getElementById(sectionId).classList.remove("hidden");
+  }
+
+  function showBothSections() {
+    const details = document.getElementById("detailsSection");
+    details.classList.remove("hidden");
+    const allSections = details.querySelectorAll("div[id$='Section']");
+    allSections.forEach(s => s.classList.remove("hidden"));
+  }
+  
+  // Handle approve/remove and update summary dynamically
+  document.addEventListener("click", (e) => {
+    const remainingList = document.getElementById("remainingCourses");
+    const completedList = document.getElementById("completedCourses");
+    const total = parseInt(document.getElementById("totalCount").innerText);
+    
+    
+    // Approve / Remove
+if (e.target.classList.contains("approveBtn")) {
+  const card = e.target.closest("div.border");
+  remainingList.removeChild(card);
+
+  e.target.outerHTML = `<button class="removeBtn bg-red-500 text-white px-2 py-0.5 rounded" data-code="${e.target.dataset.code}">Remove</button>`;
+
+  card.dataset.manual = "true";
+
+  // ✅ Add badge + message only if not already present
+  if (!card.querySelector(".bg-yellow-400, .bg-green-500, .bg-yellow-500, .bg-orange-500")) {
+    const badgeDiv = document.createElement("div");
+    badgeDiv.className = "mt-1";
+    badgeDiv.innerHTML = `
+      <span class="inline-block bg-yellow-400 text-white text-xs font-semibold px-3 py-0.5 rounded-full shadow-sm">
+        Manual Approval
+      </span>
+      <p class="text-xs text-gray-600 mt-1">
+        Approved manually after verification of equivalence.
+      </p>`;
+    card.insertBefore(badgeDiv, card.querySelector(".mt-2"));
+  }
+
+  completedList.appendChild(card);
+  
+  // Update counters after approving
+  updateCounters();
+}
+
+else if (e.target.classList.contains("removeBtn")) {
+  const card = e.target.closest("div.border");
+  completedList.removeChild(card);
+
+  // ❌ Remove all badges and messages
+  card.querySelectorAll(".bg-yellow-400, .bg-green-500, .bg-yellow-500, .bg-orange-500, .text-xs.text-gray-600").forEach(el => el.remove());
+
+  e.target.outerHTML = `<button class="approveBtn bg-green-500 text-white px-2 py-0.5 rounded" data-code="${e.target.dataset.code}">Approve</button>`;
+  card.dataset.manual = "";
+  card.dataset.confidence = "";
+  card.dataset.matchedBy = "";
+  remainingList.appendChild(card);
+  
+  // Update counters after removing
+  updateCounters();
+}
+ 
+    // ✅ Edit / Save functionality
+    if (e.target.classList.contains("editBtn")) {
+      const card = e.target.closest("div.border");
+      const nameEl = card.querySelector("h3");
+      const codeEl = card.querySelector("p");
+      const creditsSpan = card.querySelector("span.text-purple-700");
+
+      const nameInput = document.createElement("input");
+      nameInput.value = nameEl.innerText;
+      nameInput.className = "border p-1 rounded w-full text-sm mb-1";
+      nameInput.placeholder = "Course Name";
+
+      const codeInput = document.createElement("input");
+      codeInput.value = codeEl.innerText;
+      codeInput.className = "border p-1 rounded w-full text-sm mb-1";
+      codeInput.placeholder = "Course Code";
+
+      const creditsInput = document.createElement("input");
+      creditsInput.type = "number";
+      creditsInput.min = "0";
+      creditsInput.max = "10";
+      creditsInput.value = creditsSpan ? creditsSpan.innerText.replace(" Cr", "") : "";
+      creditsInput.className = "border p-1 rounded w-full text-sm";
+      creditsInput.placeholder = "Credits";
+
+      // Create a container for inputs
+      const inputContainer = document.createElement("div");
+      inputContainer.className = "space-y-1";
+      inputContainer.appendChild(nameInput);
+      inputContainer.appendChild(codeInput);
+      inputContainer.appendChild(creditsInput);
+
+      // Replace the flex container with inputs
+      const flexContainer = nameEl.closest("div.flex");
+      flexContainer.replaceWith(inputContainer);
+
+      // Remove credits span if exists
+      if (creditsSpan) creditsSpan.remove();
+
+      e.target.textContent = "Save";
+      e.target.classList.replace("bg-blue-500", "bg-green-500");
+      e.target.classList.replace("editBtn", "saveBtn");
+    }
+
+    else if (e.target.classList.contains("saveBtn")) {
+      const card = e.target.closest("div.border");
+      const inputs = card.querySelectorAll("input");
+      const nameInput = inputs[0];
+      const codeInput = inputs[1];
+      const creditsInput = inputs[2];
+
+      // Create new elements
+      const flexContainer = document.createElement("div");
+      flexContainer.className = "flex justify-between items-start mb-1";
+      
+      const leftDiv = document.createElement("div");
+      leftDiv.className = "flex-1";
+      
+      const nameEl = document.createElement("h3");
+      nameEl.className = "font-semibold text-gray-800";
+      nameEl.textContent = nameInput.value;
+      
+      const codeEl = document.createElement("p");
+      codeEl.className = "text-sm text-gray-500";
+      codeEl.textContent = codeInput.value;
+      
+      leftDiv.appendChild(nameEl);
+      leftDiv.appendChild(codeEl);
+      flexContainer.appendChild(leftDiv);
+      
+      // Add credits span if credits value exists
+      if (creditsInput.value && creditsInput.value !== "") {
+        const creditsSpan = document.createElement("span");
+        creditsSpan.className = "text-sm font-semibold text-purple-700 bg-purple-100 px-2 py-1 rounded";
+        creditsSpan.textContent = `${creditsInput.value} Cr`;
+        flexContainer.appendChild(creditsSpan);
+      }
+
+      // Replace input container with new elements
+      const inputContainer = nameInput.closest("div.space-y-1");
+      inputContainer.replaceWith(flexContainer);
+
+      e.target.textContent = "Edit";
+      e.target.classList.replace("bg-green-500", "bg-blue-500");
+      e.target.classList.replace("saveBtn", "editBtn");
+    }
+
+  });
+  
+  // Function to update counters - can be called after approve/remove actions
+  function updateCounters() {
+    const remainingList = document.getElementById("remainingCourses");
+    const completedList = document.getElementById("completedCourses");
+    const total = parseInt(document.getElementById("totalCount").innerText);
+    
+    if (!remainingList || !completedList) return;
+    
+    // Count directly from DOM - each card represents a curriculum entry
+    // The DOM structure accurately reflects what should be counted
+    const completedCount = completedList.children.length;
+    const remainingCount = remainingList.children.length;
+    
+    // Ensure counts are valid
+    if (completedCount < 0 || remainingCount < 0) return;
+    if (completedCount + remainingCount !== total) {
+      // If mismatch, recalculate remaining from total
+      const correctedRemaining = total - completedCount;
+      if (correctedRemaining >= 0) {
+        // Update the summary boxes with corrected count
+        document.getElementById("remainingCount").innerText = correctedRemaining;
+      } else {
+        // If invalid, don't update
+        return;
+      }
+    }
+    
+    // Update stored data for consistency
+    if (window.analysisData) {
+      window.analysisData.unique_completed_count = completedCount;
+      window.analysisData.remaining_count = (remainingCount === total - completedCount) ? remainingCount : (total - completedCount);
+      window.analysisData.completion_percentage = Math.round((completedCount / total) * 100);
+    }
+
+    // Update the summary boxes
+    document.getElementById("completedCount").innerText = completedCount;
+    const finalRemaining = total - completedCount;
+    document.getElementById("remainingCount").innerText = finalRemaining;
+    document.getElementById("completionPercent").innerText = `${Math.round((completedCount / total) * 100)}%`;
+
+    // ✅ Update the titles with counts (only update if sections exist)
+    const remainingTitle = document.querySelector("#remainingSection h2");
+    const completedTitle = document.querySelector("#completedSection h2");
+    if (remainingTitle) {
+      remainingTitle.textContent = `Remaining Courses (${finalRemaining})`;
+    }
+    if (completedTitle) {
+      completedTitle.textContent = `Completed Courses (${completedCount})`;
+    }
+  }
+});
+</script>
+</body>
+</html>
+

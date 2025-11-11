@@ -1,0 +1,62 @@
+[
+  {"code": "CHM101", "name": "General Chemistry", "credits": 4},
+  {"code": "AII102", "name": "Programming and Problem Solving", "credits": 4},
+  {"code": "ENG101", "name": "English I", "credits": 3},
+  {"code": "MTH101", "name": "Calculus I", "credits": 4},
+  {"code": "MTH113", "name": "Linear Algebra", "credits": 3},  
+  {"code": "PHY101", "name": "Physics I", "credits": 4},  
+  {"code": "CAM100", "name": "Campus Orientation", "credits": 0},
+
+  {"code": "AII108", "name": "Object-Oriented Programming", "credits": 3},
+  {"code": "ENG102", "name": "English II", "credits": 2},
+  {"code": "MTH102", "name": "Calculus II", "credits": 4},
+  {"code": "AII104", "name": "Discrete Structures", "credits": 3},
+  {"code": "PHYS102", "name": "Physics II", "credits": 4},
+  {"code": "CAR100", "name": "Career Planning", "credits": 0},
+  {"code": "GEC351", "name": "21st Century Skills", "credits": 0},
+
+  {"code": "AII201", "name": "Data Structures and Algorithms", "credits": 4},
+  {"code": "AII001", "name": "Logic Design", "credits": 4},
+  {"code": "ENG201", "name": "Oral Communication Skills", "credits": 3},
+  {"code": "MTHT251", "name": "Probability and Statistics", "credits": 3},
+  {"code": "AII003", "name": "Principles of Software Engineering", "credits": 3},
+  {"code": "CHC100", "name": "Cyprus History and Culture", "credits": 0},
+
+  {"code": "AII203", "name": "Computer Organization and Architecture", "credits": 4},
+  {"code": "AII202", "name": "Database Systems", "credits": 4},
+  {"code": "SWE202", "name": "Software Constraction", "credits": 3},
+  {"code": "SWE234", "name": "Human Computer Interaction", "credits": 3},
+  {"code": "YIT101/TUR101", "name": "Turkish Language For International/Turkish II Students", "credits": 2},
+  {"code": "TE", "name": "Technical Elective", "credits": 3},
+  {"code": "SWE299", "name": "Summer Trainning I", "credits": 0},
+  
+  {"code": "AII302", "name": "Operating Systems", "credits": 3},
+  {"code": "SWE395", "name": " Advanced Object Oriented Programming", "credits": 3},
+  {"code": "AII311", "name": "Management Information Systems For Engineers", "credits": 4},
+  {"code": "SWE301", "name": "Software Design And Architecture", "credits": 4},
+  {"code": "AII439", "name": "Occupation Health And Safety", "credits": 2},
+  {"code": "AIT103/AIT101", "name": "Ataturk's Principles And Reforms For Turkish Students I", "credits": 2},
+  {"code": "YIT102/TUR102", "name": "Turkish Language For International II/Turkish II Students", "credits": 2},
+
+  {"code": "AII005", "name": "Internet Programming", "credits": 3},
+  {"code": "AII303", "name": "Data Communication And Computer Networks", "credits": 4},
+  {"code": "SWE302", "name": "Software Quality Assurance and Testing", "credits": 3},
+  {"code": "SWE304", "name": "Software Requirements Analysis", "credits": 3},
+  {"code": "SWE396", "name": "Advanced Object Oriented Programming II", "credits": 3},
+  {"code": "AIT104/AIT102", "name": "Ataturk's Principles And Reforms For Turkish Students II", "credits": 2},
+  {"code": "SWE399", "name": "Summer Trainning II", "credits": 0},
+
+  {"code": "AII430", "name": "Principles of Information Security", "credits": 3},
+  {"code": "AII427", "name": "Introduction to Management", "credits": 3},
+  {"code": "SWE491", "name": "Graduation Project I", "credits": 2},
+  {"code": "TE", "name": "Technical Elective", "credits": 3},
+  {"code": "TE", "name": "Technical Elective", "credits": 3},
+  {"code": "TE", "name": "Technical Elective", "credits": 3},
+
+  {"code": "AII429", "name": "Engineering Ethics", "credits": 3},
+  {"code": "AII426", "name": "Economics for Engineers", "credits": 3},
+  {"code": "SWE492", "name": "Graduation Project II", "credits": 4},
+  {"code": "SWE401", "name": "Software Project Management", "credits": 3},
+  {"code": "TE", "name": "Technical Elective", "credits": 3}
+]
+

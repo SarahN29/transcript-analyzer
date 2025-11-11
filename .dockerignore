@@ -1,0 +1,23 @@
+venv
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.log
+.Python
+.pytest_cache
+.mypy_cache
+.env
+.git
+.gitignore
+Images
+ImportantDocs
+Pdf for Test
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+
+
